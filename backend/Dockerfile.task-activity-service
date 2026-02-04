@@ -1,0 +1,27 @@
+# Stage 1: Builder
+FROM python:3.11-slim-buster as builder
+
+WORKDIR /app
+
+# Install production dependencies
+COPY backend/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt dapr
+
+# Stage 2: Final image
+FROM python:3.11-slim-buster
+
+WORKDIR /app
+
+# Copy only the installed dependencies from the builder stage
+COPY --from=builder /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
+
+# Copy the specific service code
+# Assuming task_activity_service will be the main application here
+COPY backend/. .
+
+# Expose the port FastAPI runs on for Dapr
+EXPOSE 8002 # Assuming a different port for this service
+
+# Command to run the application using Uvicorn
+# This service would typically run a FastAPI app with the router included
+CMD ["uvicorn", "src.services.task_activity_service:router", "--host", "0.0.0.0", "--port", "8002"]

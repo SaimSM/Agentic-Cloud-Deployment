@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "TaskCompleted",
+  "description": "Schema for the task.completed event",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "integer",
+      "description": "The unique identifier of the task."
+    },
+    "user_id": {
+      "type": "string",
+      "description": "The ID of the user who owns the task."
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the task was marked completed (ISO 8601)."
+    }
+  },
+  "required": [
+    "id",
+    "user_id",
+    "completed_at"
+  ]
+}

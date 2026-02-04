@@ -1,0 +1,36 @@
+[tool.ruff]
+line-length = 120
+select = [
+    "E",  # Error
+    "W",  # Warning
+    "F",  # Pyflakes
+    "C",  # Complexity
+    "I",  # Isort
+    "N",  # Naming
+    "D",  # Docstrings
+    "UP", # pyupgrade
+    "B",  # Bugbear
+    "A",  # Builtins
+    "SIM",# Simplify
+    "Q",  # Quotes
+    "ANN",# Annotations
+]
+ignore = [
+    "E501", # Line too long (handled by formatting)
+    "ANN101", # Missing type annotation for `self` in method
+    "ANN102", # Missing type annotation for `cls` in classmethod
+]
+exclude = [
+    ".git",
+    "__pycache__",
+    "venv",
+    "node_modules"
+]
+
+[tool.ruff.per-file-ignores]
+"__init__.py" = ["F401"] # Unused imports in __init__.py
+
+[tool.ruff.isort]
+known-first-party = ["backend"] # Your project's top-level module
+force-single-line = true
+combine-as-imports = true

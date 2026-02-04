@@ -1,0 +1,16 @@
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: pubsub-kafka
+spec:
+  type: pubsub.kafka
+  version: v1
+  metadata:
+  - name: brokers
+    value: "kafka:9094" # Internal Kafka service name in docker-compose/Kubernetes
+  - name: consumerGroup
+    value: "dapr-consumer-group" # Default consumer group for Dapr components
+  - name: authRequired
+    value: "false"
+  - name: deadLetterTopic
+    value: "dapr.pubsub.kafka.deadletter" # Define a dead letter topic

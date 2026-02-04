@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "TaskCreated",
+  "description": "Schema for the task.created event",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "integer",
+      "description": "The unique identifier of the task."
+    },
+    "user_id": {
+      "type": "string",
+      "description": "The ID of the user who created the task."
+    },
+    "title": {
+      "type": "string",
+      "description": "The title of the task."
+    },
+    "description": {
+      "type": ["string", "null"],
+      "description": "An optional description of the task."
+    },
+    "completed": {
+      "type": "boolean",
+      "description": "The completion status of the task.",
+      "default": false
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the task was created (ISO 8601)."
+    }
+  },
+  "required": [
+    "id",
+    "user_id",
+    "title",
+    "created_at"
+  ]
+}

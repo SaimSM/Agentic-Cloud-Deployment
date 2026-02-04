@@ -1,0 +1,165 @@
+# Implementation Plan: Phase V Contracts
+
+**Branch**: `001-phase-v-contracts` | **Date**: 2026-02-04 | **Spec**: specs/001-phase-v-contracts/spec.md
+**Input**: Feature specification from `/specs/001-phase-v-contracts/spec.md`
+
+## Summary
+
+This plan outlines the re-establishment of the Phase III AI-powered Todo chatbot and Phase IV local Kubernetes deployment, followed by the architectural evolution into a production-grade, event-driven, cloud-native platform in Phase V. It focuses on immutable contracts, agent behavior, and deployment portability across cloud providers. The plan assumes a clean slate, deriving all components and strategies from the provided constitution and specification.
+
+## Technical Context
+
+**Language/Version**: Python 3.11 (for backend and MCP tools), JavaScript/TypeScript (for frontend via OpenAI ChatKit UI)
+**Primary Dependencies**: FastAPI (Python backend), OpenAI Agents SDK (AI Layer), MCP SDK (MCP Server), Neon Serverless PostgreSQL (Database), SQLModel ORM, Docker, Minikube, Kubernetes, Helm, Kafka, Dapr.
+**Storage**: Neon Serverless PostgreSQL (SQLModel ORM)
+**Testing**: pytest, Jest/Vitest (Unit), httpx.AsyncClient, testcontainers, Pact/Spring Cloud Contract (Integration), Playwright/Cypress (E2E), k6/Locust, LitmusChaos/Chaos Mesh (Scalability/Resilience)
+**Target Platform**: Local Minikube, AKS, GKE, OKE
+**Project Type**: Full-stack (Frontend UI, Backend API, AI Layer, MCP Server, Eventing Infrastructure)
+**Performance Goals**: Statelessness and horizontal scalability (NFR-001) are primary drivers; specific metrics for throughput/latency NEEDS CLARIFICATION, but expected to be production-grade.
+**Constraints**: All services MUST be stateless (NFR-001), all persistent state MUST live outside services (NFR-002), no service may depend on in-memory session state. Deployment MUST be local on Minikube and portable to AKS/GKE/OKE (NFR-003, NFR-004). Agents MUST respect all contracts and not redesign architecture or merge services without justification.
+**Scale/Scope**: Multi-service extensibility (Constitution Principle IV), event-driven platform capable of handling task-related events.
+
+## Constitution Check
+
+*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+
+-   **I. Spec-Driven Development (SDD)**: ✅ Plan explicitly follows spec and constitution principles.
+-   **II. Event-Driven Architecture**: ✅ Plan includes Kafka as primary bus and Dapr for abstraction, aligning with this principle.
+-   **III. Cloud-Native & Abstraction**: ✅ Plan targets AKS/GKE/OKE and explicitly uses Dapr, adhering to cloud-native design.
+-   **IV. Multi-Service Extensibility**: ✅ Plan incorporates Dapr and eventing to support easy integration of new services.
+-   **V. Statelessness & Scalability**: ✅ Plan prioritizes stateless services and horizontal scalability for all components.
+-   **VI. Reusable Infrastructure & Backward Compatibility**: ✅ Plan aims for reusable infrastructure (Helm charts) and ensures Phase III/IV behaviors are intact.
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/001-phase-v-contracts/
+├── plan.md              # This file (/sp.plan command output)
+├── spec.md              # Feature specification
+├── research.md          # Phase 0 output
+├── data-model.md        # Phase 1 output
+├── quickstart.md        # Phase 1 output
+├── contracts/           # Phase 1 output
+└── tasks.md             # Phase 2 output
+```
+
+### Source Code (repository root - conceptual, assuming new build)
+```text
+# Conceptual structure based on contracts, assuming a multi-service setup
+# Specifics will be determined during implementation/agent generation
+
+├── backend/               # Python FastAPI, MCP Server
+│   ├── src/
+│   │   ├── api/           # Chat API endpoint
+│   │   ├── mcp/           # MCP tool implementations (add_task, list_tasks etc.)
+│   │   └── events/        # Event producers (task.created, task.updated etc.)
+│   └── tests/
+├── frontend/              # OpenAI ChatKit UI
+│   ├── src/
+│   └── tests/
+├── infrastructure/        # Helm charts, Kubernetes manifests, Dapr configurations
+│   ├── helm/              # Charts for each service
+│   ├── k8s/               # Base Kubernetes configs
+│   └── dapr/              # Dapr component definitions
+├── events/                # Centralized event schemas (e.g., Avro, Protobuf)
+│   ├── schemas/
+├── agents/                # Agent definitions and configurations for operations
+├── tests/                 # Integration and E2E tests (cross-service)
+└── .github/               # CI/CD pipelines
+```
+
+**Structure Decision**: The project will adopt a multi-service, repository-root structure, segregating frontend, backend, and infrastructure components to support independent deployment and extensibility, in alignment with cloud-native principles. This structure is conceptual at this planning stage, and actual directories will be generated by agents based on detailed tasks.
+
+## Phases
+
+### Phase 0: Outline & Research
+
+**Goal**: Resolve identified "NEEDS CLARIFICATION" items and establish foundational knowledge for the build.
+
+1.  **Research `Python 3.11 FastAPI` best practices for stateless APIs and event-driven microservices**: Understand optimal project structure, dependency injection, and integration patterns for Kafka and Dapr. (Resolved: Best practices include modular structure, FastAPI DI, JWT for statelessness, async Kafka client (or Dapr abstraction), Dapr Python SDK, custom exception handlers, and leveraging FastAPI's async capabilities for performance.)
+2.  **Research `OpenAI ChatKit UI` integration patterns for custom backends**: How to connect to a custom FastAPI backend, manage user sessions (given stateless backend), and display real-time updates. (Resolved: Configure ChatKit UI to send messages to custom FastAPI endpoint, ensure message format compatibility, backend reconstructs state from DB, use HTTP request/response for simplicity, pass JWT for authentication.)
+3.  **Research `Neon Serverless PostgreSQL` and `SQLModel ORM` production best practices**: Understand connection pooling, schema migration strategies in a Kubernetes environment, and performance tuning for serverless databases. (Resolved: Use pgbouncer or SQLAlchemy pooling, Kubernetes Secrets for connection strings, Alembic for schema migrations in CI/CD, asyncpg driver for SQLModel, FastAPI DI for session management, and specific exception handling for DB errors.)
+4.  **Research `Kafka` topic design and versioning strategies**: Best practices for event topic naming, partitioning, and schema evolution. (Resolved: Consistent naming convention (<domain>.<entity>.<action>.v<version>), partitioning by key for order, replication factor of 3, defined retention policies, Schema Registry for Avro/JSON Schema with backward/forward compatibility, event versioning in payload/topic, use headers for metadata.)
+5.  **Research `Dapr` component configurations for Pub/Sub with Kafka**: Understand how to configure Dapr Pub/Sub component for Kafka, including authentication, authorization, and message serialization. (Resolved: YAML definition with type pubsub.kafka and metadata for brokers, consumerGroup, authentication (from K8s Secrets), leverage CloudEvents, apply Dapr resiliency policies, implement idempotency in application for at-least-once delivery.)
+6.  **Research AI-assisted DevOps tools (kubectl-ai, kagent, Docker AI Agent - Gordon) integration strategies**: How to best leverage these agents for code generation, manifest creation, and operational tasks in a seamless workflow. (Resolved: Use a higher-level DevOps Orchestration Agent to sequence kubectl-ai (manifests/validation), kagent (optimization), and Gordon (Dockerfile optimization/generation). Emphasize reusability of agent outputs and integration patterns.)
+7.  **Identify suitable testing frameworks and strategies**: Research robust testing frameworks for Python FastAPI (e.g., pytest), frontend (e.g., Playwright/Cypress for E2E), and integration testing for Kafka/Dapr interactions. (Resolved: Unit (pytest, Jest/Vitest), Integration (httpx.AsyncClient, testcontainers, Pact/Spring Cloud Contract), E2E (Playwright/Cypress), Scalability (k6/Locust), Resilience (LitmusChaos/Chaos Mesh). Agents can generate and execute tests, set up environments, and analyze results.)
+
+**Output**: `research.md` will consolidate findings, including chosen technologies, rationale, and alternatives considered for each research area.
+
+### Phase 1: Design & Contracts
+
+**Prerequisites:** `research.md` complete, all "NEEDS CLARIFICATION" resolved.
+
+**Goal**: Establish concrete design artifacts for the system components.
+
+1.  **Data Model Design (`data-model.md`)**:
+    *   **Task Entity**: Detail structure (id, user_id, title, description, completed, timestamps), validation rules (e.g., title not null), and relationships (e.g., with user, conversation).
+    *   **Conversation Entity**: Detail structure (id, user_id, timestamps).
+    *   **Message Entity**: Detail structure (id, conversation_id, role, content, timestamps).
+    *   **Event Schemas**: Define precise schemas for `task.created`, `task.updated`, `task.completed`, `task.deleted` events (e.g., using Avro or JSON Schema), including versioning strategy.
+
+2.  **API Contracts (`contracts/`)**:
+    *   **Chat API (OpenAPI/Swagger)**: Define `POST /api/{user_id}/chat` endpoint, including request/response payloads, authentication mechanism, and error responses.
+    *   **MCP Tool APIs**: Define the internal APIs or message formats for `add_task`, `list_tasks`, `update_task`, `complete_task`, `delete_task` invoked by the AI agent.
+
+3.  **Quickstart Guide (`quickstart.md`)**:
+    *   Develop a minimal guide to set up and run the entire system (Phase III, IV, V components) on Minikube. This will serve as an early validation of deployment and integration.
+
+4.  **Agent Context Update**:
+    *   Run `.specify/scripts/powershell/update-agent-context.ps1 -AgentType gemini` to inform the agent of new technologies and design decisions (Kafka, Dapr, updated API contracts, event schemas).
+
+**Output**: `data-model.md`, `/contracts/*` (API specs and event schemas), `quickstart.md`, and updated agent-specific context files.
+
+### Phase 2: Core Service and Infrastructure Design
+
+**Prerequisites**: Phase 1 complete.
+
+**Goal**: Detail the architectural components and their interactions, aligning with event-driven principles and cloud-native deployment.
+
+1.  **Overall Architecture Diagram (Logical and Deployment)**:
+    *   **Logical View**: Illustrate services (Frontend, Backend, MCP Server, new Event Consumers), Kafka, Dapr sidecars, and PostgreSQL.
+    *   **Deployment View**: Show Kubernetes components (Pods, Deployments, Services, Ingress), Helm charts, Minikube/Cloud provider specifics.
+2.  **Service Boundary Definition**:
+    *   Clearly define the responsibilities and interfaces of each microservice (e.g., Chat API Service, Task Management Service, Event Handler Services).
+    *   Identify potential new services for specific event consumption (e.g., a notification service consuming `task.completed` events).
+3.  **Event Flow Definition**:
+    *   **Task Creation**: `Chat API` → `MCP Tool` (via agent) → `DB Write` → `Event Emission (task.created via Dapr/Kafka)` → `Event Consumer (e.g., new Task Activity Service)`
+    *   **Task Update/Completion/Deletion**: Similar flows for other task events.
+    *   Illustrate how Dapr sidecars facilitate event emission and consumption.
+4.  **Failure and Retry Strategies**:
+    *   Define comprehensive error handling for inter-service communication via Dapr and Kafka.
+    *   Specify retry policies for idempotent consumers, dead-letter queue (DLQ) mechanisms for Kafka, and Dapr's built-in resiliency features.
+    *   Address database connection resilience and transient error handling.
+5.  **Idempotency Guarantees**:
+    *   Detail how idempotency will be ensured for event consumers (e.g., tracking processed event IDs, unique message keys).
+    *   Apply idempotency to MCP tool execution where applicable.
+6.  **Local vs. Cloud Parity Strategy**:
+    *   Outline the strategy for using Helm charts to maintain configuration parity between Minikube and cloud environments.
+    *   Specify use of environment variables, ConfigMaps, and Secrets for environment-specific values.
+    *   Ensure all local development dependencies can be mirrored in the cloud.
+7.  **Agent Strategy and Authority**:
+    *   **Agent Roles**: Define specific roles for agents (e.g., Code Generation Agent, Infrastructure Provisioning Agent, Testing Agent, DevOps Agent).
+    *   **Reusability**: How generated agents (e.g., for Helm chart generation) can be parameterized and reused across different services or future phases.
+    *   **Boundaries**: Explicitly state that agents operate within the defined contracts and architecture, and any architectural redesign or service merge requires explicit human justification and approval.
+
+### Validation Checkpoints
+
+**Functional Validation**:
+-   Re-verify Phase III functionality (Chat API, MCP tools) with event emission integrated.
+-   Ensure event consumers correctly process events and update their states or trigger subsequent actions.
+
+**Infrastructure Validation**:
+-   Successful deployment of all services (Phase III, IV, V) on Minikube using Helm charts.
+-   Successful deployment and operation on at least two target cloud providers (AKS, GKE, or OKE) using the same Helm charts.
+-   Verification of Dapr sidecar injection and communication with Kafka.
+
+**Scalability and Resilience Checks**:
+-   Confirm horizontal scalability of services by increasing replica counts and monitoring performance under load.
+-   Validate event processing resilience by simulating Kafka/consumer failures and verifying retry mechanisms and idempotency.
+
+## Next Steps
+
+-   **Generate Tasks**: Proceed to `/sp.tasks` to break down this plan into actionable, detailed implementation tasks.
+-   **ADR Review**: Conduct an `/sp.adr` review for any significant architectural decisions made during this planning phase.

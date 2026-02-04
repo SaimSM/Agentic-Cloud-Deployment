@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "TaskUpdated",
+  "description": "Schema for the task.updated event",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "integer",
+      "description": "The unique identifier of the task."
+    },
+    "user_id": {
+      "type": "string",
+      "description": "The ID of the user who owns the task."
+    },
+    "title": {
+      "type": ["string", "null"],
+      "description": "The updated title of the task (if changed)."
+    },
+    "description": {
+      "type": ["string", "null"],
+      "description": "The updated description of the task (if changed)."
+    },
+    "completed": {
+      "type": ["boolean", "null"],
+      "description": "The updated completion status of the task (if changed)."
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the task was last updated (ISO 8601)."
+    }
+  },
+  "required": [
+    "id",
+    "user_id",
+    "updated_at"
+  ]
+}

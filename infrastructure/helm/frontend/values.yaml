@@ -1,0 +1,56 @@
+replicaCount: 1
+
+image:
+  repository: # Placeholder for frontend image
+  pullPolicy: IfNotPresent
+  tag: ""
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podSecurityContext: {}
+securityContext: {}
+
+service:
+  type: ClusterIP
+  port: 3000 # Default port for development server
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: chart-example.local
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+  tls: []
+
+resources: {}
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 100
+  targetCPUUtilizationPercentage: 80
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+environment:
+  # Add frontend-specific environment variables here
+  # Example: REACT_APP_BACKEND_URL: "http://backend-service:8000"
+
+dapr:
+  enabled: true
+  appId: frontend
+  appPort: 3000
+  appProtocol: http
