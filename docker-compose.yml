@@ -23,7 +23,7 @@ services:
       - db
     environment:
       DATABASE_URL: postgresql://dev_user:dev_password@db:5432/dev_db
-    # command: uvicorn main:app --host 0.0.0.0 --reload # Example, adjust as needed
+    command: uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload
 
   frontend:
     build: ./frontend
@@ -31,7 +31,7 @@ services:
       - "3000:3000"
     volumes:
       - ./frontend:/app
-    # command: npm start # Example, adjust as needed
+    command: npm start
 
   zookeeper:
     image: confluentinc/cp-zookeeper:7.4.0
